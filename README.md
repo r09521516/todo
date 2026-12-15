@@ -2,31 +2,61 @@
 
 # React Todo App
 
-Add todo tasks and check them off when they're done. 
+A simple, minimal todo list. Add tasks, check them off, star the important ones, and keep everything between visits: your list is saved in the browser.
 
-You can also star important todos or delete them if they are not needed. Additionally, you can rename the 'Hello TODO!' title to anything you like. The menu bar below allows you to switch between different category views.
+**Live demo:** https://r09521516.github.io/todo/
 
-Page: https://r09521516.github.io/todo/
+<p align="center">
+  <img src="docs/screenshot.png" alt="Todo app showing starred, done and open tasks" width="360">
+</p>
 
-# Built with
+## Features
 
-- HTML + CSS + JavaScript
-- React
+- **Add tasks**: each new task records the date and time it was created.
+- **Edit in place**: click a task or the title ("Hello TODO!") to rename it.
+- **Mark as done**: checked tasks fade and get a strike-through. Finishing a task removes its star.
+- **Star important tasks**: starred tasks are highlighted.
+- **Trash and restore**: deleted tasks go to the trash, where you can restore them or remove them for good.
+- **Category views**: open the menu (☰) to switch between ALL, STARRED, UNDONE, DONE and TRASH.
+- **Saved automatically**: tasks, the title, and done, starred and trash state are stored in `localStorage`, so they are still there after a reload. Data stays in your browser and is never sent to a server.
 
-# React + Vite
+## Built with
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+- [React 18](https://react.dev/): UI and state
+- [Vite 5](https://vitejs.dev/): dev server and build
+- Browser `localStorage`: persistence
+- HTML + CSS: layout and animations
+- [Font Awesome](https://fontawesome.com/): icons
+- [GitHub Pages](https://pages.github.com/) via [`gh-pages`](https://www.npmjs.com/package/gh-pages): hosting
 
-Currently, two official plugins are available:
+## Getting started
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Requires [Node.js](https://nodejs.org/) 18 or 20+.
 
-# Contact
+```bash
+git clone https://github.com/r09521516/todo.git
+cd todo
+npm install
+npm run dev
+```
+
+Then open the URL Vite prints (the app is served under `/todo/`).
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint |
+| `npm run deploy` | Build and publish `dist/` to GitHub Pages |
+
+To start over with an empty list, clear the site's data in your browser, or run `localStorage.clear()` in the developer console.
+
+## Contact
 
 - Email: leihsu97@gmail.com
 - Project link: https://github.com/r09521516/todo
 
-# Acknowledgments
+## Acknowledgments
 
 - [Font Awesome](https://fontawesome.com/start)
