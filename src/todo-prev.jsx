@@ -89,7 +89,7 @@ function TaskBox() {
       }, 1);
     } else {
       box.classList.add('visuallyhidden');    
-      box.addEventListener('animationend', function(e) {
+      box.addEventListener('animationend', function() {
         box.classList.add('hidden');
       }, {
         capture: false,

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 import './App.css';
 import { loadTasks, loadTitle, saveTasks, saveTitle } from './storage';
 
@@ -83,6 +84,23 @@ function TaskBox({ task, id, handleTaskCheck, handleTaskDel, handleTaskTag, hand
     </>
   )
 }
+
+TaskBox.propTypes = {
+  task: PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    word: PropTypes.string.isRequired,
+    time: PropTypes.string.isRequired,
+    val: PropTypes.bool.isRequired,
+    del: PropTypes.bool.isRequired,
+    tag: PropTypes.bool.isRequired,
+  }).isRequired,
+  id: PropTypes.number.isRequired,
+  handleTaskCheck: PropTypes.func.isRequired,
+  handleTaskDel: PropTypes.func.isRequired,
+  handleTaskTag: PropTypes.func.isRequired,
+  handleTaskX: PropTypes.func.isRequired,
+  handleTaskWord: PropTypes.func.isRequired,
+};
 
 const newTask = (id) => {
   const date = new Date();
