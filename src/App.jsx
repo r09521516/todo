@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './App.css';
+import { loadTasks, loadTitle, saveTasks, saveTitle } from './storage';
 
 const documentHeight = () => {
   const doc = document.documentElement;
@@ -33,13 +34,30 @@ const setTimeFormat = (yyyy, mm, dd, hh, ms) => {
   return format;
 }
 
-function TaskBox({ task, id, handleTaskCheck, handleTaskDel, handleTaskTag, handleTaskX }) {
-  const [words, setWords] = useState(task.word);
+function TaskBox({ task, id, handleTaskCheck, handleTaskDel, handleTaskTag, handleTaskX, handleTaskWord }) {
+  const boxRef = useRef(null);
+  // Buttons switch between normal and trash look only after the 600ms fade-out.
+  const [trashButtons, setTrashButtons] = useState(task.del);
+  useEffect(() => {
+    const timer = setTimeout(() => setTrashButtons(task.del), 600);
+    return () => clearTimeout(timer);
+  }, [task.del]);
+  // A task restored from storage that is in the trash starts hidden (ALL view).
+  useLayoutEffect(() => {
+    if (task.del) boxRef.current.classList.add('visuallyhidden', 'hidden');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const normalDisplay = trashButtons ? "none" : "flex";
+  const trashDisplay = trashButtons ? "flex" : "none";
   return (
     <>
-      <div id={`taskbox${id}`}  className={task.tag ? "box importanttag" : "box"}>
+      <div
+        ref={boxRef}
+        id={`taskbox${id}`}
+        className={task.tag ? "box importanttag" : "box"}
+        style={{ opacity: task.val ? 0.6 : 1 }}>
         <div className="checkarea">
-          <input type="checkbox" id={`check${id}`} className="checkboxarea" onClick={handleTaskCheck}/>
+          <input type="checkbox" id={`check${id}`} className="checkboxarea" checked={task.val} onChange={handleTaskCheck}/>
           <label htmlFor={`check${id}`} className="undo"><i className="fa fa-square" aria-hidden="true"></i></label>
           <label htmlFor={`check${id}`} className="isdo"><i className="fa fa-check-square" aria-hidden="true"></i></label>
         </div>
@@ -48,103 +66,72 @@ function TaskBox({ task, id, handleTaskCheck, handleTaskDel, handleTaskTag, hand
             type="text" 
             id={`task-input${id}`} 
             className="task-input"
-            value={words}
-            onChange={(e) => {task.word = e.target.value; return setWords(e.target.value);}} 
+            value={task.word}
+            onChange={(e) => handleTaskWord(e.target.value)}
+            style={{ textDecoration: task.val ? "line-through" : "none" }}
             placeholder="New event"
             spellCheck="false"
           />
           <p id={`task-time${id}`} className="task-time">{task.time}</p>
         </div>
-        <input type="checkbox" id={`task-del${id}`} className="checkboxarea" onClick={handleTaskDel} />
-        <label htmlFor={`task-del${id}`} id={`btn-del${id}`} className="btn-task del"><i className="fa fa-trash" aria-hidden="true"></i></label>
-        <label htmlFor={`task-del${id}`} id={`btn-red${id}`} className="btn-task redo"><i className="fa fa-reply" aria-hidden="true"></i></label>
-        <button id={`task-tag${id}`} className={task.tag ? "btn-task tag important" : "btn-task tag"} onClick={handleTaskTag}><i className="fa fa-star" aria-hidden="true"></i></button>
-        <button id={`task-x${id}`} className="btn-task delx" onClick={handleTaskX}><i className="fa fa-times" aria-hidden="true"></i></button>
+        <input type="checkbox" id={`task-del${id}`} className="checkboxarea" checked={task.del} onChange={handleTaskDel} />
+        <label htmlFor={`task-del${id}`} id={`btn-del${id}`} className="btn-task del" style={{ display: normalDisplay }}><i className="fa fa-trash" aria-hidden="true"></i></label>
+        <label htmlFor={`task-del${id}`} id={`btn-red${id}`} className="btn-task redo" style={{ display: trashDisplay }}><i className="fa fa-reply" aria-hidden="true"></i></label>
+        <button id={`task-tag${id}`} className={task.tag ? "btn-task tag important" : "btn-task tag"} onClick={handleTaskTag} style={{ display: normalDisplay }}><i className="fa fa-star" aria-hidden="true"></i></button>
+        <button id={`task-x${id}`} className="btn-task delx" onClick={handleTaskX} style={{ display: trashDisplay }}><i className="fa fa-times" aria-hidden="true"></i></button>
       </div>
     </>
   )
 }
 
+const newTask = (id) => {
+  const date = new Date();
+  const time = setTimeFormat(date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes());
+  return { id, word: "", time, val: false, del: false, tag: false };
+}
+
 function App() {
-  var date = new Date();
-  const nowtime = setTimeFormat(date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes());
-  const [title, setTitle] = useState("Hello TODO!");
-  const [tasks, setTasks] = useState([{ id: 0, word: "", time: nowtime, val: false, del: false, tag: false }]);
+  const [title, setTitle] = useState(() => loadTitle("Hello TODO!"));
+  const [tasks, setTasks] = useState(() => loadTasks(() => [newTask(0)]));
+
+  useEffect(() => saveTasks(tasks), [tasks]);
+  useEffect(() => saveTitle(title), [title]);
+
+  // changes: an object of fields, or a function (task) => fields
+  function updateTask(id, changes) {
+    setTasks(prev => prev.map((task) => (
+      task.id === id
+        ? { ...task, ...(typeof changes === "function" ? changes(task) : changes) }
+        : task
+    )));
+  }
 
   function handleTaskCheck(id) {
-    tasks[id].val = !tasks[id].val;
-    if (tasks[id].val == true && tasks[id].tag == true) {
-      tasks[id].tag = false;
-    }
-
-    let box = document.getElementById(`taskbox${id}`);
-    let btntag = document.getElementById(`task-tag${id}`);
-    let inputtext = document.getElementById(`task-input${id}`);
-    if (tasks[id].val == true) {
-      document.getElementById(`check${id}`).checked = true;
-      box.style.setProperty("opacity", "0.6");
-      inputtext.style.setProperty("text-decoration", "line-through");
-      btntag.classList.remove("important");
-      box.classList.remove("importanttag");
-    } else {
-      inputtext.style.setProperty("text-decoration", "none");
-      box.style.setProperty("opacity", "1");
-    }
-}
-  
-  function handleTaskDel(id) {
-    tasks[id].del = !tasks[id].del;
-    displayHide(id);
-
-    let btndel = document.getElementById(`btn-del${id}`);
-    let btnred = document.getElementById(`btn-red${id}`);
-    let btntag = document.getElementById(`task-tag${id}`);
-    let btnx = document.getElementById(`task-x${id}`);
-    if (tasks[id].del == true) {
-      setTimeout(function() {
-        btndel.style.setProperty("display", "none");
-        btnred.style.setProperty("display", "flex");
-        btntag.style.setProperty("display", "none");
-        btnx.style.setProperty("display", "flex");
-      }, 600)
-    } else {
-      setTimeout(function() {
-        btndel.style.setProperty("display", "flex");
-        btnred.style.setProperty("display", "none");
-        btntag.style.setProperty("display", "flex");
-        btnx.style.setProperty("display", "none");
-      }, 600)
-    }
+    // Finishing a task also un-stars it.
+    updateTask(id, (task) => ({ val: !task.val, tag: task.val ? task.tag : false }));
   }
-  
-  function handleTaskTag(id) {
-    tasks[id].tag = !tasks[id].tag;
 
-    let btntag = document.getElementById(`task-tag${id}`);
-    let box = document.getElementById(`taskbox${id}`);
-    if (btntag.classList.contains("important")) {
-      btntag.classList.remove("important");
-      box.classList.remove("importanttag");
-    } else {
-      btntag.classList.add("important");
-      box.classList.add("importanttag");
-    }
+  function handleTaskDel(id) {
+    displayHide(id);
+    updateTask(id, (task) => ({ del: !task.del }));
+  }
+
+  function handleTaskTag(id) {
+    updateTask(id, (task) => ({ tag: !task.tag }));
   }
 
   function handleTaskX(id) {
     displayHide(id);
-    tasks[id].id = -1;
+    // Remove after the fade-out so the box is still mounted while it animates.
+    setTimeout(() => updateTask(id, { id: -1 }), 600);
+  }
+
+  function handleTaskWord(id, word) {
+    updateTask(id, { word });
   }
 
   function handleTaskAdd() {
-    var newdate = new  Date();
-    const newtime = setTimeFormat(newdate.getFullYear(), newdate.getMonth() + 1, newdate.getDate(), newdate.getHours(), newdate.getMinutes());
-    setTasks(prev => {
-      let newTasks = [...prev];
-      let newid = newTasks.length;
-      newTasks.push({ id: newid, word: "", time: newtime, val: false, del: false, tag: false });
-      return newTasks;
-    });
+    setTasks(prev => [...prev, newTask(prev.length)]);
 
     /*
     fetch("http://localhost:5173/task", {
@@ -216,6 +203,7 @@ function App() {
       handleTaskDel={() => handleTaskDel(task.id)} 
       handleTaskTag={() => handleTaskTag(task.id)}
       handleTaskX={() => handleTaskX(task.id)}
+      handleTaskWord={(word) => handleTaskWord(task.id, word)}
     />
   ));
 
