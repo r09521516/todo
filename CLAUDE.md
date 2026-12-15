@@ -37,7 +37,7 @@ Consequences when editing:
 
 ### Leftovers
 
-`json-server`, `node-fetch` and the commented-out `fetch` block in `handleTaskAdd` are from an abandoned backend experiment. The app has no server: localStorage is its only storage.
+The commented-out `fetch` block in `handleTaskAdd` is from an abandoned backend experiment. The app has no server: localStorage is its only storage.
 
 ## Local environment notes
 
